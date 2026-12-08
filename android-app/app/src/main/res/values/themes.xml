@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.LDTouch" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#090D16</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="colorAccent">#00E5A0</item>
+        <item name="colorPrimary">#0F172A</item>
+        <item name="colorPrimaryDark">#090D16</item>
+    </style>
+</resources>

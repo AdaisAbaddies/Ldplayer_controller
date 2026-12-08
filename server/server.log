@@ -1,0 +1,13 @@
+[UDP] Touch relay listening on 0.0.0.0:27184
+[Discovery] UDP beacon listening on 0.0.0.0:27186
+[TCP] Touch relay listening on 0.0.0.0:27183
+=======================================================
+  LDTouch Bridge Server — Ready for LDPlayer!
+  PC Dashboard : http://127.0.0.1:27185
+  Wi-Fi IPs    : 192.168.9.119, 25.3.210.70, 192.168.56.1
+  Ports        : TCP=27183 | UDP=27184 | HTTP=27185
+=======================================================
+[LDPlayer] Configuring emulator-5554...
+[USB Phone] Ready: RRCX805S2PF (tcp:27183, tcp:27185)
+[LDPlayer] Connected to ldtouchd (emulator-5554 1280x720)
+[TCP] Controller connected: 127.0.0.1:64260

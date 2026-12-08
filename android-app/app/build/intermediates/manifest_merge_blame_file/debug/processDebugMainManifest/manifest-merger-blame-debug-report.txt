@@ -1,0 +1,146 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.ldtouch.controller"
+4    android:versionCode="3"
+5    android:versionName="1.2.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="24"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:4:5-67
+11-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:4:22-64
+12    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+12-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:5:5-79
+12-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:5:22-76
+13    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+13-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:6:5-76
+13-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:6:22-73
+14    <uses-permission android:name="android.permission.VIBRATE" />
+14-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:7:5-66
+14-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:7:22-63
+15
+16    <permission
+16-->[androidx.core:core:1.13.1] C:\Users\kanra\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:22:5-24:47
+17        android:name="com.ldtouch.controller.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+17-->[androidx.core:core:1.13.1] C:\Users\kanra\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:23:9-81
+18        android:protectionLevel="signature" />
+18-->[androidx.core:core:1.13.1] C:\Users\kanra\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:24:9-44
+19
+20    <uses-permission android:name="com.ldtouch.controller.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+20-->[androidx.core:core:1.13.1] C:\Users\kanra\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:26:5-97
+20-->[androidx.core:core:1.13.1] C:\Users\kanra\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:26:22-94
+21
+22    <application
+22-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:9:5-29:19
+23        android:allowBackup="true"
+23-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:10:9-35
+24        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+24-->[androidx.core:core:1.13.1] C:\Users\kanra\.gradle\caches\8.9\transforms\75ea9556da06a2ddba1460016a6e4412\transformed\core-1.13.1\AndroidManifest.xml:28:18-86
+25        android:debuggable="true"
+26        android:extractNativeLibs="false"
+27        android:icon="@drawable/ic_launcher"
+27-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:11:9-45
+28        android:label="@string/app_name"
+28-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:12:9-41
+29        android:roundIcon="@drawable/ic_launcher"
+29-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:13:9-50
+30        android:supportsRtl="true"
+30-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:14:9-35
+31        android:theme="@style/Theme.LDTouch"
+31-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:15:9-45
+32        android:usesCleartextTraffic="true" >
+32-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:16:9-44
+33        <activity
+33-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:18:9-28:20
+34            android:name="com.ldtouch.controller.MainActivity"
+34-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:19:13-41
+35            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
+35-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:20:13-106
+36            android:exported="true"
+36-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:21:13-36
+37            android:launchMode="singleTop"
+37-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:22:13-43
+38            android:screenOrientation="sensorLandscape" >
+38-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:23:13-56
+39            <intent-filter>
+39-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:24:13-27:29
+40                <action android:name="android.intent.action.MAIN" />
+40-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:25:17-69
+40-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:25:25-66
+41
+42                <category android:name="android.intent.category.LAUNCHER" />
+42-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:26:17-77
+42-->C:\Users\kanra\OneDrive\Desktop\controller_emu\android-app\app\src\main\AndroidManifest.xml:26:27-74
+43            </intent-filter>
+44        </activity>
+45
+46        <provider
+46-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kanra\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+47            android:name="androidx.startup.InitializationProvider"
+47-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kanra\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+48            android:authorities="com.ldtouch.controller.androidx-startup"
+48-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kanra\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+49            android:exported="false" >
+49-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kanra\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+50            <meta-data
+50-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kanra\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+51                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+51-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kanra\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+52                android:value="androidx.startup" />
+52-->[androidx.emoji2:emoji2:1.3.0] C:\Users\kanra\.gradle\caches\8.9\transforms\139fef1c9d2776d43e782b25c607785b\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+53            <meta-data
+53-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\kanra\.gradle\caches\8.9\transforms\64df9306e28eb24aa644527ba1e28127\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:29:13-31:52
+54                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+54-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\kanra\.gradle\caches\8.9\transforms\64df9306e28eb24aa644527ba1e28127\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:30:17-78
+55                android:value="androidx.startup" />
+55-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\kanra\.gradle\caches\8.9\transforms\64df9306e28eb24aa644527ba1e28127\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:31:17-49
+56            <meta-data
+56-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+57                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+57-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+58                android:value="androidx.startup" />
+58-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+59        </provider>
+60
+61        <receiver
+61-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+62            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+62-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+63            android:directBootAware="false"
+63-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+64            android:enabled="true"
+64-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+65            android:exported="true"
+65-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+66            android:permission="android.permission.DUMP" >
+66-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+67            <intent-filter>
+67-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+68                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+68-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+68-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+69            </intent-filter>
+70            <intent-filter>
+70-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+71                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+71-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+71-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+72            </intent-filter>
+73            <intent-filter>
+73-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+74                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+74-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+74-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+75            </intent-filter>
+76            <intent-filter>
+76-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+77                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+77-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+77-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\kanra\.gradle\caches\8.9\transforms\a32939e4304f2e550433c222a70792ec\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+78            </intent-filter>
+79        </receiver>
+80    </application>
+81
+82</manifest>

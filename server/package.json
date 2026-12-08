@@ -1,0 +1,9 @@
+{
+  "name": "ldtouch-server",
+  "version": "1.0.0",
+  "description": "Ultra-low-latency PC bridge server for LDTouch Native Android Controller -> LDPlayer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
