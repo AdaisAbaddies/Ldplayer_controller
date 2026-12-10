@@ -197,11 +197,13 @@ class ControllerView @JvmOverloads constructor(
     }
 
     // Smart Play-Mode hit test: explicit buttons/skills beat joystick halo so CREEP/SHOP/BUY/HOME never get stolen!
+    // Overlapping buttons are resolved by RELATIVE distance (d / radius) so a small CREEP/TOWER button
+    // nested inside the big ATK button can never steal the ATK press (that made normal attack hit minions!)
     private fun hitTestPlayWidget(px: Float, py: Float): ControlWidget? {
         var bestBtnExact: ControlWidget? = null
-        var bestBtnExactDist = Float.MAX_VALUE
+        var bestBtnExactScore = Float.MAX_VALUE
         var bestBtnHalo: ControlWidget? = null
-        var bestBtnHaloDist = Float.MAX_VALUE
+        var bestBtnHaloScore = Float.MAX_VALUE
 
         var bestJoy: ControlWidget? = null
         var bestJoyDist = Float.MAX_VALUE
@@ -224,27 +226,36 @@ class ControllerView @JvmOverloads constructor(
             }
 
             if (w.rectShape) {
-                if (tmpRectF.contains(px, py) && d < bestBtnExactDist) {
-                    bestBtnExact = w
-                    bestBtnExactDist = d
+                val halfH = (tmpRectF.height() * 0.5f).coerceAtLeast(1f)
+                if (tmpRectF.contains(px, py)) {
+                    val score = d / halfH
+                    if (score < bestBtnExactScore) {
+                        bestBtnExact = w
+                        bestBtnExactScore = score
+                    }
                 } else {
                     tmpRectF.inset(-haloMargin, -haloMargin)
-                    if (tmpRectF.contains(px, py) && d < bestBtnHaloDist) {
-                        bestBtnHalo = w
-                        bestBtnHaloDist = d
+                    if (tmpRectF.contains(px, py)) {
+                        val score = d / halfH
+                        if (score < bestBtnHaloScore) {
+                            bestBtnHalo = w
+                            bestBtnHaloScore = score
+                        }
                     }
                 }
             } else {
-                val exactR = tmpRectF.height() * 0.54f
+                val exactR = (tmpRectF.height() * 0.54f).coerceAtLeast(1f)
                 if (d <= exactR) {
-                    if (d < bestBtnExactDist) {
+                    val score = d / exactR
+                    if (score < bestBtnExactScore) {
                         bestBtnExact = w
-                        bestBtnExactDist = d
+                        bestBtnExactScore = score
                     }
                 } else if (d <= exactR + haloMargin) {
-                    if (d < bestBtnHaloDist) {
+                    val score = d / (exactR + haloMargin)
+                    if (score < bestBtnHaloScore) {
                         bestBtnHalo = w
-                        bestBtnHaloDist = d
+                        bestBtnHaloScore = score
                     }
                 }
             }
@@ -528,7 +539,7 @@ class ControllerView @JvmOverloads constructor(
             return
         }
 
-        if (hit.type == ControlType.BUTTON && hit.toggleMode) {
+        if (hit.type == ControlType.BUTTON && hit.toggleMode && !hit.lockAim) {
             val existingSlot = toggledButtons.remove(hit.id)
             if (existingSlot != null) {
                 touchClient?.sendTouchUp(existingSlot)
@@ -553,7 +564,7 @@ class ControllerView @JvmOverloads constructor(
 
         when (hit.type) {
             ControlType.BUTTON -> {
-                val ap = ActivePointer(pid, hit, slot, px, py, px, py, px, py)
+                val ap = ActivePointer(pid, hit, slot, px, py, px, py, px, py, hasStartedAiming = false)
                 activePointers[pid] = ap
                 touchClient?.sendTouchDown(slot, hit.effectiveTargetX(), hit.effectiveTargetY())
                 if (hapticEnabled) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -597,6 +608,7 @@ class ControllerView @JvmOverloads constructor(
             ControlType.BUTTON -> {
                 ap.currX = px
                 ap.currY = py
+                if (ap.widget.lockAim) emitAimMove(ap, px, py)
             }
 
             ControlType.JOYSTICK -> {
@@ -605,32 +617,7 @@ class ControllerView @JvmOverloads constructor(
                 emitJoystickMove(ap)
             }
 
-            ControlType.SKILL_AIM -> {
-                ap.currX = px
-                ap.currY = py
-                val dx = px - ap.originX
-                val dy = py - ap.originY
-                val dist = hypot(dx, dy)
-
-                // 22dp Auto-Cast Tap Deadzone: tapping anywhere = 100% pure stationary Auto-Cast!
-                val deadzonePx = 22f * density
-                if (!ap.hasStartedAiming) {
-                    if (dist < deadzonePx) return
-                    ap.hasStartedAiming = true
-                }
-
-                val effectiveDist = (dist - deadzonePx * 0.65f).coerceAtLeast(0f)
-                val maxDragPx = (ap.widget.size * vh * 1.15f).coerceAtLeast(80f * density)
-                val ratio = min(effectiveDist / maxDragPx, 1f)
-                val ux = if (dist > 0.5f) (dx / dist) * ratio else 0f
-                val uy = if (dist > 0.5f) (dy / dist) * ratio else 0f
-
-                val ldDragX = ux * (ap.widget.dragRadius / 1.778f)
-                val ldDragY = uy * ap.widget.dragRadius
-                val outX = (ap.widget.effectiveTargetX() + ldDragX).coerceIn(0.01f, 0.99f)
-                val outY = (ap.widget.effectiveTargetY() + ldDragY).coerceIn(0.01f, 0.99f)
-                touchClient?.sendTouchMove(ap.slot, outX, outY)
-            }
+            ControlType.SKILL_AIM -> emitAimMove(ap, px, py)
 
             ControlType.CAMERA_PAD -> {
                 val dx = (px - ap.lastX) / vw
@@ -659,6 +646,40 @@ class ControllerView @JvmOverloads constructor(
                 touchClient?.sendTouchMove(ap.slot, nextX, nextY)
             }
         }
+    }
+
+    /**
+     * Shared aim/flick emitter for SKILL_AIM widgets AND for BUTTONs with lockAim enabled.
+     * Tap (inside 22dp deadzone) = pure stationary auto-cast.
+     * Hold + drag        = flick toward the wanted target (hero lock / skill direction).
+     */
+    private fun emitAimMove(ap: ActivePointer, px: Float, py: Float) {
+        ap.currX = px
+        ap.currY = py
+        val dx = px - ap.originX
+        val dy = py - ap.originY
+        val dist = hypot(dx, dy)
+
+        // 22dp Auto-Cast Tap Deadzone: tapping anywhere = 100% pure stationary Auto-Cast!
+        val deadzonePx = 22f * density
+        if (!ap.hasStartedAiming) {
+            if (dist < deadzonePx) return
+            ap.hasStartedAiming = true
+        }
+
+        // Fixed ~120dp full-sweep reference: a normal thumb flick now reaches the full drag radius
+        // (the old size-based value needed a 400px+ swipe, so flicks barely moved the in-game touch)
+        val maxDragPx = 120f * density
+        val effectiveDist = (dist - deadzonePx * 0.65f).coerceAtLeast(0f)
+        val ratio = min(effectiveDist / maxDragPx, 1f)
+        val ux = if (dist > 0.5f) (dx / dist) * ratio else 0f
+        val uy = if (dist > 0.5f) (dy / dist) * ratio else 0f
+
+        val ldDragX = ux * (ap.widget.dragRadius / 1.778f)
+        val ldDragY = uy * ap.widget.dragRadius
+        val outX = (ap.widget.effectiveTargetX() + ldDragX).coerceIn(0.01f, 0.99f)
+        val outY = (ap.widget.effectiveTargetY() + ldDragY).coerceIn(0.01f, 0.99f)
+        touchClient?.sendTouchMove(ap.slot, outX, outY)
     }
 
     private fun emitJoystickMove(ap: ActivePointer) {
@@ -903,7 +924,8 @@ class ControllerView @JvmOverloads constructor(
                     canvas.drawCircle(cx, cy, drawR, strokePaint)
                 }
 
-                if (w.type == ControlType.SKILL_AIM && active != null && active.hasStartedAiming) {
+                val isAimWidget = w.type == ControlType.SKILL_AIM || (w.type == ControlType.BUTTON && w.lockAim)
+                if (isAimWidget && active != null && active.hasStartedAiming) {
                     val aimR = radius * 1.85f
                     strokePaint.color = withAlpha(w.color, 0.55f)
                     strokePaint.strokeWidth = 2.5f
@@ -927,11 +949,12 @@ class ControllerView @JvmOverloads constructor(
                 val textY = cy - (textPaint.descent() + textPaint.ascent()) * 0.5f
                 canvas.drawText(w.label, cx, textY, textPaint)
 
-                if (w.type == ControlType.SKILL_AIM || w.toggleMode || w.modCommand != 0) {
+                if (w.type == ControlType.SKILL_AIM || w.lockAim || w.toggleMode || w.modCommand != 0) {
                     subTextPaint.color = withAlpha(0xFFFFFFFF.toInt(), 0.8f * dimFactor)
                     subTextPaint.textSize = (drawR * 0.26f).coerceIn(13f, 21f)
                     val badge = when {
                         w.type == ControlType.SKILL_AIM -> "AIM"
+                        w.lockAim -> "LOCK"
                         w.modCommand != 0 && w.toggleMode -> if (isToggled) "BLK ON" else "TOGGLE"
                         w.modCommand != 0 -> if (isPressed) "BLOCK!" else "HOLD"
                         isToggled -> "LOCK"

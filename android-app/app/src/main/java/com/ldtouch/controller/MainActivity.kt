@@ -79,6 +79,7 @@ class MainActivity : AppCompatActivity() {
             onStateChanged = { connected, label ->
                 runOnUiThread {
                     currentConnected = connected
+                    if (connected) sendPriorityHero()  // re-apply saved config
                     currentConnLabel = label
                     if (!connected) currentRttMs = -1.0
                     updateStatusHud()
@@ -89,6 +90,9 @@ class MainActivity : AppCompatActivity() {
                     currentRttMs = rttMs
                     updateStatusHud()
                 }
+            },
+            onWifiHostResolved = { host ->
+                ProfileStorage.setLastWifiHost(this@MainActivity, host)
             }
         )
 
@@ -171,14 +175,15 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
         updateStatusHud()
 
-        // Auto-connect using saved mode (defaults to USB 127.0.0.1 for instant plug-and-play!)
-        val lastHost = ProfileStorage.getLastHost(this)
+        // Auto-connect using saved mode (USB / Hybrid USB+Wi-Fi failover / Wi-Fi)
+        val lastWifiHost = ProfileStorage.getLastWifiHost(this)
         val lastMode = when (ProfileStorage.getLastMode(this)) {
             "WIFI_UDP" -> TransportMode.WIFI_UDP
             "WIFI_TCP" -> TransportMode.WIFI_TCP
+            "HYBRID" -> TransportMode.HYBRID
             else -> TransportMode.USB_TCP
         }
-        touchClient.connect(if (lastMode == TransportMode.USB_TCP) "127.0.0.1" else lastHost, lastMode)
+        touchClient.connect(if (lastMode == TransportMode.USB_TCP) "127.0.0.1" else lastWifiHost, lastMode)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -271,6 +276,9 @@ class MainActivity : AppCompatActivity() {
         })
         bar.addView(makeChip("🔌 เชื่อมต่อ", 0xFF1E293B.toInt(), 0xFF00E5A0.toInt()) {
             showConnectDialog()
+        })
+        bar.addView(makeChip("🎯 ตัวเด่น", 0xFF1E293B.toInt(), 0xFFF59E0B.toInt()) {
+            showPriorityHeroDialog()
         })
         return bar
     }
@@ -539,20 +547,20 @@ class MainActivity : AppCompatActivity() {
 
         // Contextual control (Drag Radius / Sensitivity / Width)
         when (w.type) {
-            ControlType.JOYSTICK, ControlType.SKILL_AIM -> {
-                inspectorContainer.addView(
+            ControlType.JOYSTICK, ControlType.SKILL_AIM, ControlType.BUTTON -> {
+                if (w.type != ControlType.BUTTON || w.lockAim) inspectorContainer.addView(
                     makeStepperSlider(
                         title = "ระยะลาก",
                         valueText = "${(w.dragRadius * 100).toInt()}%",
-                        initialPct = ((w.dragRadius - 0.05f) / 0.30f * 100f).toInt().coerceIn(0, 100),
+                        initialPct = ((w.dragRadius - 0.05f) / 0.55f * 100f).toInt().coerceIn(0, 100),
                         onStep = { delta ->
-                            w.dragRadius = (w.dragRadius + delta * 0.02f).coerceIn(0.05f, 0.35f)
+                            w.dragRadius = (w.dragRadius + delta * 0.02f).coerceIn(0.05f, 0.60f)
                             controllerView.invalidate()
                             ProfileStorage.saveProfiles(this, profiles)
                             rebuildInspector(w)
                         },
                         onSlide = { pct, lbl ->
-                            w.dragRadius = 0.05f + (pct / 100f) * 0.30f
+                            w.dragRadius = 0.05f + (pct / 100f) * 0.55f
                             lbl.text = "ระยะลาก: ${(w.dragRadius * 100).toInt()}%"
                             controllerView.invalidate()
                         }
@@ -621,6 +629,21 @@ class MainActivity : AppCompatActivity() {
                 }
             )
         } else if (w.type == ControlType.BUTTON) {
+            if (w.modCommand == 0) {
+                optRow.addView(
+                    makeChip(
+                        if (w.lockAim) "🎯 ล็อคเป้า: ON" else "🎯 ล็อคเป้า: OFF",
+                        if (w.lockAim) 0xFF064E3B.toInt() else 0xFF1E293B.toInt(),
+                        if (w.lockAim) 0xFF00E5A0.toInt() else 0xFFCBD5E1.toInt()
+                    ) {
+                        w.lockAim = !w.lockAim
+                        if (w.lockAim && w.dragRadius < 0.24f) w.dragRadius = 0.40f
+                        controllerView.invalidate()
+                        rebuildInspector(w)
+                        ProfileStorage.saveProfiles(this, profiles)
+                    }
+                )
+            }
             optRow.addView(
                 makeChip(
                     if (w.toggleMode) "กดค้าง: ON" else "กดค้าง: OFF",
@@ -753,7 +776,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val info = TextView(this).apply {
-            text = "เปิด start.bat บน PC ก่อนเชื่อมต่อ\n• เสียบสาย USB = กดเชื่อมต่อ USB ได้เลย (~1ms)\n• Wi-Fi = กดสแกน PC หรือกรอก IP ของ PC"
+            text = "เปิด start.bat บน PC ก่อนเชื่อมต่อ\n• ⚡Hybrid = เสียบสาย USB + Wi-Fi สำรอง (สายขยับ/หลุด เล่นต่อได้ไม่สะดุด) ★แนะนำ\n• USB = สายอย่างเดียว (~1ms)\n• Wi-Fi = กดสแกน PC หรือกรอก IP ของ PC (ห้ามใช้ 127.0.0.1)\nเชื่อมจริงต้องเห็นเลข ms บนแถบสถานะ"
             setTextColor(0xFFCBD5E1.toInt())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             setPadding(0, 0, 0, dp(10))
@@ -761,8 +784,11 @@ class MainActivity : AppCompatActivity() {
         box.addView(info)
 
         val ipEdit = EditText(this).apply {
-            hint = "IP ของ PC (เช่น 192.168.9.119)"
-            setText(ProfileStorage.getLastHost(this@MainActivity))
+            hint = "IP ของ PC (เช่น 192.168.9.119) • Hybrid เว้นว่างได้"
+            setText(
+                if (TouchClient.isValidWifiHost(touchClient.currentHost)) touchClient.currentHost
+                else ProfileStorage.getLastWifiHost(this@MainActivity)
+            )
             setTextColor(Color.WHITE)
             setHintTextColor(0xFF64748B.toInt())
             inputType = InputType.TYPE_CLASS_TEXT
@@ -773,8 +799,13 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(6), 0, dp(6))
         }
+        val rbHybrid = RadioButton(this).apply {
+            text = "⚡Hybrid"
+            setTextColor(0xFFF59E0B.toInt())
+            id = View.generateViewId()
+        }
         val rbUsb = RadioButton(this).apply {
-            text = "USB (0ms)"
+            text = "USB"
             setTextColor(0xFF00E5A0.toInt())
             id = View.generateViewId()
         }
@@ -788,15 +819,20 @@ class MainActivity : AppCompatActivity() {
             setTextColor(0xFFCBD5E1.toInt())
             id = View.generateViewId()
         }
+        radioGroup.addView(rbHybrid)
         radioGroup.addView(rbUsb)
         radioGroup.addView(rbUdp)
         radioGroup.addView(rbTcp)
         when (touchClient.currentMode) {
+            TransportMode.HYBRID -> rbHybrid.isChecked = true
             TransportMode.USB_TCP -> rbUsb.isChecked = true
             TransportMode.WIFI_UDP -> rbUdp.isChecked = true
             TransportMode.WIFI_TCP -> rbTcp.isChecked = true
         }
-        box.addView(radioGroup)
+        box.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(radioGroup)
+        })
 
         val scanResultBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -825,7 +861,7 @@ class MainActivity : AppCompatActivity() {
                                 0xFF064E3B.toInt(), 0xFF00E5A0.toInt(), 0xFF00E5A0.toInt()
                             ) {
                                 ipEdit.setText(srv.ip)
-                                rbUdp.isChecked = true
+                                if (rbUsb.isChecked) rbHybrid.isChecked = true
                             }
                             scanResultBox.addView(chip)
                         }
@@ -852,11 +888,22 @@ class MainActivity : AppCompatActivity() {
             .setView(box)
             .setPositiveButton("เชื่อมต่อ") { _, _ ->
                 val mode = when (radioGroup.checkedRadioButtonId) {
+                    rbHybrid.id -> TransportMode.HYBRID
                     rbUdp.id -> TransportMode.WIFI_UDP
                     rbTcp.id -> TransportMode.WIFI_TCP
                     else -> TransportMode.USB_TCP
                 }
-                val host = if (mode == TransportMode.USB_TCP) "127.0.0.1" else ipEdit.text.toString().trim()
+                val wifiHost = ipEdit.text.toString().trim()
+                val isWifiOnly = mode == TransportMode.WIFI_UDP || mode == TransportMode.WIFI_TCP
+                if (isWifiOnly && !TouchClient.isValidWifiHost(wifiHost)) {
+                    Toast.makeText(this, "โหมด Wi-Fi ต้องใส่ IP ของ PC (ห้าม 127.0.0.1) หรือกดสแกนหา PC ก่อน", Toast.LENGTH_LONG).show()
+                    showConnectDialog()
+                    return@setPositiveButton
+                }
+                if (TouchClient.isValidWifiHost(wifiHost)) {
+                    ProfileStorage.setLastWifiHost(this, wifiHost)
+                }
+                val host = if (mode == TransportMode.USB_TCP) "127.0.0.1" else wifiHost
                 ProfileStorage.setLastHost(this, host.ifEmpty { "127.0.0.1" })
                 ProfileStorage.setLastMode(
                     this,
@@ -864,6 +911,7 @@ class MainActivity : AppCompatActivity() {
                         TransportMode.USB_TCP -> "USB"
                         TransportMode.WIFI_UDP -> "WIFI_UDP"
                         TransportMode.WIFI_TCP -> "WIFI_TCP"
+                        TransportMode.HYBRID -> "HYBRID"
                     }
                 )
                 touchClient.connect(host, mode)
@@ -872,9 +920,45 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** Send saved priority hero ConfigId to the mod (feature 2 = low byte, 3 = high byte). */
+    private fun sendPriorityHero() {
+        val id = ProfileStorage.getPriorityHero(this).coerceIn(0, 65535)
+        touchClient.sendModCommand(2, id and 0xFF)
+        touchClient.sendModCommand(3, (id shr 8) and 0xFF)
+    }
+
+    private fun showPriorityHeroDialog() {
+        val cur = ProfileStorage.getPriorityHero(this)
+        val edit = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            hint = "Hero ConfigId (0 = ปิด)"
+            setText(if (cur > 0) cur.toString() else "")
+        }
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("🎯 ตัวเด่น (ล็อคตัวนี้ก่อน) ปัจจุบัน: ${if (cur > 0) cur else "ปิด"}")
+            .setMessage("ใส่ Hero ConfigId ที่ต้องการให้ล็อคก่อน หรือกด \"สลับในเกม\" เพื่อวนเลือกศัตรูที่เห็น (ดูชื่อบนเป้าล็อคในเกม)")
+            .setView(edit)
+            .setPositiveButton("บันทึก") { _, _ ->
+                val id = edit.text.toString().trim().toIntOrNull() ?: 0
+                ProfileStorage.setPriorityHero(this, id)
+                sendPriorityHero()
+                Toast.makeText(this, if (id > 0) "ตัวเด่น = $id (จำไว้แล้ว)" else "ปิดตัวเด่น", Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("สลับในเกม") { _, _ ->
+                touchClient.sendModCommand(4, 1)
+                Toast.makeText(this, "สลับตัวเด่นถัดไปแล้ว", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("ปิดตัวเด่น") { _, _ ->
+                ProfileStorage.setPriorityHero(this, 0)
+                sendPriorityHero()
+            }
+            .show()
+    }
+
     private fun showQuickAddButtonDialog() {
         val options = arrayOf(
             "🛡 บล็อคเดินหาดอกฟอเรน (BLK)",
+            "🎯 ตีล็อคเป้าฮีโร่ (ATK LOCK)",
             "⚔ ตีครีป (CREEP)",
             "🏰 ตีป้อม (TOWER)",
             "🛒 ซื้อของ 1 (BUY1)",
@@ -891,15 +975,16 @@ class MainActivity : AppCompatActivity() {
             .setItems(options) { _, which ->
                 val w = when (which) {
                     0 -> ControlWidget(type = ControlType.BUTTON, label = "BLK", x = 0.37f, y = 0.88f, targetX = 0.37f, targetY = 0.88f, size = 0.115f, color = 0xFFEF4444.toInt(), toggleMode = false, modCommand = 1)
-                    1 -> ControlWidget(type = ControlType.BUTTON, label = "CREEP", x = 0.805f, y = 0.89f, targetX = 0.809f, targetY = 0.896f, size = 0.11f, color = 0xFF22C55E.toInt())
-                    2 -> ControlWidget(type = ControlType.BUTTON, label = "TOWER", x = 0.945f, y = 0.67f, targetX = 0.938f, targetY = 0.667f, size = 0.11f, color = 0xFFF59E0B.toInt())
-                    3 -> ControlWidget(type = ControlType.BUTTON, label = "BUY1", x = 0.11f, y = 0.43f, targetX = 0.109f, targetY = 0.438f, size = 0.095f, widthRatio = 1.65f, rectShape = true, color = 0xFFF59E0B.toInt())
-                    4 -> ControlWidget(type = ControlType.BUTTON, label = "BUY2", x = 0.11f, y = 0.56f, targetX = 0.109f, targetY = 0.576f, size = 0.095f, widthRatio = 1.65f, rectShape = true, color = 0xFFF59E0B.toInt())
-                    5 -> ControlWidget(type = ControlType.BUTTON, label = "SHOP", x = 0.035f, y = 0.49f, targetX = 0.031f, targetY = 0.493f, size = 0.10f, color = 0xFF60A5FA.toInt())
-                    6 -> ControlWidget(type = ControlType.BUTTON, label = "UP1", x = 0.688f, y = 0.722f, targetX = 0.688f, targetY = 0.722f, size = 0.085f, color = 0xFFF59E0B.toInt())
-                    7 -> ControlWidget(type = ControlType.BUTTON, label = "UP2", x = 0.762f, y = 0.562f, targetX = 0.762f, targetY = 0.562f, size = 0.085f, color = 0xFFF59E0B.toInt())
-                    8 -> ControlWidget(type = ControlType.BUTTON, label = "UP3", x = 0.859f, y = 0.438f, targetX = 0.859f, targetY = 0.438f, size = 0.085f, color = 0xFFF59E0B.toInt())
-                    9 -> ControlWidget(type = ControlType.BUTTON, label = "PING", x = 0.96f, y = 0.31f, targetX = 0.965f, targetY = 0.313f, size = 0.09f, color = 0xFF38BDF8.toInt())
+                    1 -> ControlWidget(type = ControlType.BUTTON, label = "ATK", x = 0.905f, y = 0.84f, targetX = 0.906f, targetY = 0.847f, size = 0.18f, color = 0xFFFF5252.toInt(), lockAim = true, dragRadius = 0.40f)
+                    2 -> ControlWidget(type = ControlType.BUTTON, label = "CREEP", x = 0.785f, y = 0.905f, targetX = 0.809f, targetY = 0.896f, size = 0.10f, color = 0xFF22C55E.toInt())
+                    3 -> ControlWidget(type = ControlType.BUTTON, label = "TOWER", x = 0.945f, y = 0.645f, targetX = 0.938f, targetY = 0.667f, size = 0.10f, color = 0xFFF59E0B.toInt())
+                    4 -> ControlWidget(type = ControlType.BUTTON, label = "BUY1", x = 0.11f, y = 0.43f, targetX = 0.109f, targetY = 0.438f, size = 0.095f, widthRatio = 1.65f, rectShape = true, color = 0xFFF59E0B.toInt())
+                    5 -> ControlWidget(type = ControlType.BUTTON, label = "BUY2", x = 0.11f, y = 0.56f, targetX = 0.109f, targetY = 0.576f, size = 0.095f, widthRatio = 1.65f, rectShape = true, color = 0xFFF59E0B.toInt())
+                    6 -> ControlWidget(type = ControlType.BUTTON, label = "SHOP", x = 0.035f, y = 0.49f, targetX = 0.031f, targetY = 0.493f, size = 0.10f, color = 0xFF60A5FA.toInt())
+                    7 -> ControlWidget(type = ControlType.BUTTON, label = "UP1", x = 0.688f, y = 0.722f, targetX = 0.688f, targetY = 0.722f, size = 0.085f, color = 0xFFF59E0B.toInt())
+                    8 -> ControlWidget(type = ControlType.BUTTON, label = "UP2", x = 0.762f, y = 0.562f, targetX = 0.762f, targetY = 0.562f, size = 0.085f, color = 0xFFF59E0B.toInt())
+                    9 -> ControlWidget(type = ControlType.BUTTON, label = "UP3", x = 0.859f, y = 0.438f, targetX = 0.859f, targetY = 0.438f, size = 0.085f, color = 0xFFF59E0B.toInt())
+                    10 -> ControlWidget(type = ControlType.BUTTON, label = "PING", x = 0.96f, y = 0.31f, targetX = 0.965f, targetY = 0.313f, size = 0.09f, color = 0xFF38BDF8.toInt())
                     else -> ControlWidget(type = ControlType.BUTTON, label = "BTN", x = 0.50f, y = 0.50f, size = 0.14f, color = 0xFFFF5252.toInt())
                 }
                 addControl(w)
@@ -935,7 +1020,8 @@ class MainActivity : AppCompatActivity() {
                             ControlWidget(
                                 type = ControlType.BUTTON, label = "ATK",
                                 x = 0.90f, y = 0.82f, size = 0.19f,
-                                color = 0xFFFF5252.toInt()
+                                color = 0xFFFF5252.toInt(),
+                                lockAim = true, dragRadius = 0.40f
                             )
                         )
                     )

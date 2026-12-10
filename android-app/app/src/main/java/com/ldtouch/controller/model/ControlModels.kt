@@ -29,6 +29,7 @@ data class ControlWidget(
     var sensitivity: Float = 1.4f,  // Camera pad drag sensitivity
     var toggleMode: Boolean = false,// Button press-to-hold toggle
     var rectShape: Boolean = false,
+    var lockAim: Boolean = false,   // BUTTON: tap = normal press, hold+drag = target lock (aim)
     var modCommand: Int = 0         // 0=normal touch, 1=Block Floren Snap
 ) {
     fun effectiveTargetX(): Float = targetX
@@ -60,6 +61,7 @@ data class ControlWidget(
         put("sensitivity", sensitivity.toDouble())
         put("toggleMode", toggleMode)
         put("rectShape", rectShape)
+        put("lockAim", lockAim)
         put("modCommand", modCommand)
     }
 
@@ -86,6 +88,7 @@ data class ControlWidget(
                 sensitivity = o.optDouble("sensitivity", 1.4).toFloat(),
                 toggleMode = o.optBoolean("toggleMode", false),
                 rectShape = o.optBoolean("rectShape", false),
+                lockAim = o.optBoolean("lockAim", false),
                 modCommand = o.optInt("modCommand", 0)
             )
         }

@@ -9,9 +9,21 @@ object ProfileStorage {
     private const val KEY_ACTIVE_ID = "active_profile_id"
     private const val KEY_LAST_HOST = "last_host"
     private const val KEY_LAST_MODE = "last_mode"
+    private const val KEY_LAST_WIFI_HOST = "last_wifi_host"
     private const val KEY_HAPTIC = "haptic_enabled"
+    private const val KEY_PRIORITY_HERO = "priority_hero_id"
+
+    /** Priority enemy hero ConfigId (0 = off). Persisted across launches. */
+    fun getPriorityHero(ctx: Context): Int =
+        ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).getInt(KEY_PRIORITY_HERO, 0)
+
+    fun setPriorityHero(ctx: Context, id: Int) {
+        ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .edit().putInt(KEY_PRIORITY_HERO, id).apply()
+    }
     private const val KEY_MOBA_V2_MERGED = "moba_v2_merged"
     private const val KEY_MOBA_V3_MERGED = "moba_v3_merged"
+    private const val KEY_ATK_LOCK_AIM_V1 = "atk_lock_aim_v1"
 
     fun loadProfiles(ctx: Context): MutableList<ControlProfile> {
         val prefs = ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -35,15 +47,37 @@ object ProfileStorage {
                         prefs.edit().putBoolean(KEY_MOBA_V3_MERGED, true).apply()
                         mutated = true
                     }
+                    if (!prefs.getBoolean(KEY_ATK_LOCK_AIM_V1, false)) {
+                        enableAttackLockAim(out)
+                        prefs.edit().putBoolean(KEY_ATK_LOCK_AIM_V1, true).apply()
+                        mutated = true
+                    }
                     if (mutated) saveProfiles(ctx, out)
                     return out
                 }
             }
         }
         val defaults = createDefaultProfiles()
-        prefs.edit().putBoolean(KEY_MOBA_V2_MERGED, true).putBoolean(KEY_MOBA_V3_MERGED, true).apply()
+        prefs.edit().putBoolean(KEY_MOBA_V2_MERGED, true).putBoolean(KEY_MOBA_V3_MERGED, true)
+            .putBoolean(KEY_ATK_LOCK_AIM_V1, true).apply()
         saveProfiles(ctx, defaults)
         return defaults
+    }
+
+    /**
+     * Existing installs kept the old tap-only ATK button, which let the game auto-target
+     * minions/towers. Turn the ATK button into a hold+drag target-lock button so the player
+     * can force the attack onto the enemy hero.
+     */
+    private fun enableAttackLockAim(profiles: MutableList<ControlProfile>) {
+        for (p in profiles) {
+            for (w in p.widgets) {
+                if (w.type != ControlType.BUTTON || w.modCommand != 0) continue
+                if (w.label.trim().uppercase() != "ATK") continue
+                w.lockAim = true
+                if (w.dragRadius < 0.24f) w.dragRadius = 0.40f
+            }
+        }
     }
 
     private fun mergeMissingMobaButtons(profiles: MutableList<ControlProfile>) {
@@ -92,6 +126,24 @@ object ProfileStorage {
             .apply()
     }
 
+    /** PC LAN IP for Wi-Fi / Hybrid modes (never 127.0.0.1). */
+    fun getLastWifiHost(ctx: Context): String {
+        val prefs = ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val saved = prefs.getString(KEY_LAST_WIFI_HOST, null)?.trim().orEmpty()
+        if (saved.isNotEmpty() && saved != "127.0.0.1") return saved
+        val legacy = prefs.getString(KEY_LAST_HOST, "")?.trim().orEmpty()
+        return if (legacy.isNotEmpty() && legacy != "127.0.0.1") legacy else ""
+    }
+
+    fun setLastWifiHost(ctx: Context, host: String) {
+        val h = host.trim()
+        if (h.isEmpty() || h == "127.0.0.1") return
+        ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_LAST_WIFI_HOST, h)
+            .apply()
+    }
+
     fun getLastMode(ctx: Context): String =
         ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .getString(KEY_LAST_MODE, "USB") ?: "USB"
@@ -127,17 +179,18 @@ object ProfileStorage {
                 ControlWidget(
                     type = ControlType.BUTTON, label = "ATK",
                     x = 0.905f, y = 0.84f, targetX = 0.906f, targetY = 0.847f,
-                    size = 0.18f, color = 0xFFFF5252.toInt()
+                    size = 0.18f, color = 0xFFFF5252.toInt(),
+                    lockAim = true, dragRadius = 0.40f
                 ),
                 ControlWidget(
                     type = ControlType.BUTTON, label = "CREEP",
-                    x = 0.805f, y = 0.89f, targetX = 0.809f, targetY = 0.896f,
-                    size = 0.11f, color = 0xFF22C55E.toInt()
+                    x = 0.785f, y = 0.905f, targetX = 0.809f, targetY = 0.896f,
+                    size = 0.10f, color = 0xFF22C55E.toInt()
                 ),
                 ControlWidget(
                     type = ControlType.BUTTON, label = "TOWER",
-                    x = 0.945f, y = 0.67f, targetX = 0.938f, targetY = 0.667f,
-                    size = 0.11f, color = 0xFFF59E0B.toInt()
+                    x = 0.945f, y = 0.645f, targetX = 0.938f, targetY = 0.667f,
+                    size = 0.10f, color = 0xFFF59E0B.toInt()
                 ),
                 ControlWidget(
                     type = ControlType.SKILL_AIM, label = "S1",

@@ -11,8 +11,8 @@ android {
         applicationId = "com.ldtouch.controller"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 6
+        versionName = "1.5.0"
     }
 
     buildTypes {
